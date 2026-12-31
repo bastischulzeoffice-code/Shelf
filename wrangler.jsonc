@@ -11,6 +11,6 @@
   // Alle 15 Minuten nachsehen, wer an das Lesen erinnert werden möchte.
   "triggers": { "crons": ["*/15 * * * *"] },
   // Öffentliche Client-ID für „Mit Google anmelden“, kein Geheimnis. Leer = Knopf aus. Anleitung in README.md.
-  "vars": { "GOOGLE_ID": "" },
+  "vars": { "GOOGLE_ID": "549270778479-uscmcmsijdjrrls3q5h7vpqjn9et1efj.apps.googleusercontent.com" },
   "observability": { "enabled": true }
 }
