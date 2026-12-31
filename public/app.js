@@ -41,6 +41,9 @@ const tone = b => b.tone || TONES[hash(b.title + b.author) % TONES.length], rgb 
 const ink = t => { const [r, g, b] = rgb(t).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .3 ? '#14110d' : '#fff'; };
 const hue = b => { const [r, g, l] = rgb(tone(b)), x = Math.max(r, g, l), n = Math.min(r, g, l), d = x - n; if (d < 26) return 400 + x; return ((x === r ? (g - l) / d + 6 : x === g ? (l - r) / d + 2 : (r - g) / d + 4) % 6) * 60; };
 const cover = (b, small) => { const t = tone(b); return `<span class="cover" style="--t:${t};--i:${ink(t)}"><span class="fb"><b>${esc(b.title)}</b><i>${esc(b.author)}</i></span>${b.cover ? `<img alt="" src="/api/cover/${b.cover}${small ? '?s=1' : ''}" ${b.id ? `data-id="${b.id}"` : ''} ${b.i >= 0 ? `data-i="${b.i}"` : ''} decoding="async" ${small ? '' : 'loading="lazy"'}>` : ''}</span>`; };
+const seen = () => D.set.view || K.VIEW;
+// Schmaler Rücken für die Fotos-Ansicht, ohne Namen.
+const thin = b => { const t = tone(b), h = hash(b.id), w = Math.round(Math.min(32, Math.max(17, (b.pages || 260) / 18))); return `<button class="sp thin s${h % 4} ${b.state} ${S.sel === b.id ? 'sel' : ''}" data-a="book" data-v="${b.id}" aria-label="${esc(b.title)}" style="--w:${w}px;--h:${78 + h % 22}px;--f:${w > 23 ? 11 : 10}px;--t:${t};--i:${ink(t)}"><span><b>${esc(b.title)}</b></span></button>`; };
 const spine = b => { const t = tone(b), h = hash(b.id || b.title), w = Math.round(Math.min(58, Math.max(25, (b.pages || 260) / 10.5))); return `<button class="sp s${h % 4} ${b.state || ''} ${S.sel === b.id ? 'sel' : ''}" data-a="pick" data-v="${b.id || ''}" aria-label="${esc(b.title)}${b.author ? ', ' + esc(b.author) : ''}" style="--w:${w}px;--h:${162 + h % 46}px;--f:${(w > 38 ? 16 : w > 29 ? 14 : 13) - (b.title.length > 18 ? 1 : 0)}px;--t:${t};--i:${ink(t)}"><span><b class="${w > 38 && b.title.length > 16 ? 'l2' : ''}">${esc(b.title)}</b>${b.title.length > 20 && w <= 38 ? '' : `<i>${esc(b.author.split(',')[0].split(' ').at(-1))}</i>`}</span></button>`; };
 // Bild da: zeigen und einmal die Farbe für den Buchrücken daraus lesen. Bild fehlt: der gesetzte Titel darunter bleibt stehen.
 document.addEventListener('load', e => { const m = e.target; if (m.tagName !== 'IMG' || !m.closest('.cover')) return; m.classList.add('ok'); const b = D.books[m.dataset.id]; if (b && !b.tone) try { const t = pickTone(m); if (t) { put('book', { ...b, tone: t }); for (const s of document.querySelectorAll('.sp')) if (s.dataset.v === b.id) { s.style.setProperty('--t', t); s.style.setProperty('--i', ink(t)); } } } catch { /* dann bleibt die Ersatzfarbe */ } }, true);
@@ -70,11 +73,13 @@ const PAGES = {
   regal() {
     const all = books(), l = shown(), n = s => all.filter(b => b.state === s).length; if (!l.some(b => b.id === S.sel)) S.sel = l[0]?.id || '';
     if (!all.length) return top('Regal') + `<div class="case"><div class="spines"></div><div class="board"></div></div><div class="empty"><h2>Dein Regal ist noch leer</h2><p>Tippe die ersten Buchstaben eines Titels, den Rest füllt Shelf aus.</p><button class="btn hot" data-a="open" data-v="add">Erstes Buch hinzufügen</button></div>`;
-    return `${top('Regal')}<div class="chips">${[['alle', 'Alle', all.length], ...Object.entries(K.STATES).map(([k, v]) => [k, v, n(k)])].filter(x => x[2] || x[0] === S.f).map(([k, v, c]) => `<button class="chip" data-a="filter" data-v="${k}" aria-pressed="${S.f === k}">${v}<small>${c}</small></button>`).join('')}</div>
-<div class="case"><div class="spines" id="spines">${l.map(spine).join('')}<span class="stop"></span></div><div class="board"></div></div>${localStorage.getItem('shelf-hint') ? '' : '<p class="hint">Finger auf einen Buchrücken legen und zur Seite ziehen</p>'}
+    const chips = `<div class="chips">${[['alle', 'Alle', all.length], ...Object.entries(K.STATES).map(([k, v]) => [k, v, n(k)])].filter(x => x[2] || x[0] === S.f).map(([k, v, c]) => `<button class="chip" data-a="filter" data-v="${k}" aria-pressed="${S.f === k}">${v}<small>${c}</small></button>`).join('')}</div>`, sort = `<select data-c="sort" aria-label="Sortieren">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${k === S.sort ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>`, hint = t => localStorage.getItem('shelf-hint-' + seen()) ? '' : `<p class="hint">${t}</p>`, prog = b => b.state === 'liest' && b.pages ? `<em><i style="width:${pct(b.page, b.pages)}%"></i></em>` : '';
+    if (seen() === 'fotos') return `${top('Regal')}${chips}<div class="head2 slim"><span class="soft">${pl(l.length, 'Buch', 'Bücher')}</span>${sort}</div>${hint('Finger auf ein Cover legen und über die anderen ziehen')}<div class="photos" id="photos">${l.map(b => `<button class="ph ${b.state} ${S.sel === b.id ? 'sel' : ''}" data-a="book" data-v="${b.id}" aria-label="${esc(b.title)}">${cover(b)}${prog(b)}</button>`).join('')}</div><div class="case low"><div class="spines" id="spines">${l.map(thin).join('')}</div><div class="board"></div></div>`;
+    return `${top('Regal')}${chips}
+<div class="case"><div class="spines" id="spines">${l.map(spine).join('')}<span class="stop"></span></div><div class="board"></div></div>${hint('Finger auf einen Buchrücken legen und zur Seite ziehen')}
 <hr class="cut"><section id="picked" aria-live="polite">${picked(D.books[S.sel])}</section>
-<div class="head2"><h2>Alle Cover</h2><select data-c="sort" aria-label="Sortieren">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${k === S.sort ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
-<div class="rack"><div>${l.map(b => `<button class="cv ${b.state} ${S.sel === b.id ? 'sel' : ''}" data-a="book" data-v="${b.id}" aria-label="${esc(b.title)}">${cover(b)}${b.state === 'liest' && b.pages ? `<em><i style="width:${pct(b.page, b.pages)}%"></i></em>` : ''}</button>`).join('')}</div></div>`;
+<div class="head2"><h2>Alle Cover</h2>${sort}</div>
+<div class="rack"><div>${l.map(b => `<button class="cv ${b.state} ${S.sel === b.id ? 'sel' : ''}" data-a="book" data-v="${b.id}" aria-label="${esc(b.title)}">${cover(b)}${prog(b)}</button>`).join('')}</div></div>`;
   },
   lesen() {
     const cur = SORT.zuletzt[1](books().filter(b => b.state === 'liest')), next = SORT.neu[1](books().filter(b => b.state === 'will')), g = G(), d = today(), y = d.slice(0, 4), st = K.stats(books(), logs(), y), pages = logs().filter(l => l.day === d).reduce((n, l) => n + l.pages, 0), week = K.monday(d), { goal, daily } = D.set;
@@ -117,28 +122,33 @@ function render() {
 function go(to) { const [t, v] = String(to || '').split('/'); if (t in PAGES) { S.tab = t; render(); scrollTo(0, 0); } else if (t === 'buch' && D.books[v]) { S.tab = 'regal'; S.f = 'alle'; S.sel = v; render(); open('buch', v); } }
 
 // ---- Finger auf dem Regal: Buch gleitet heraus, Cover schwebt groß daneben ----
-function pick(id) { S.sel = id; for (const e of document.querySelectorAll('.sp,.cv')) e.classList.toggle('sel', e.dataset.v === id); const p = $('#picked'); if (p) p.innerHTML = picked(D.books[id]); }
-let up = null, side = 0;
+function pick(id) { S.sel = id; for (const e of document.querySelectorAll('.sp,.cv,.ph')) e.classList.toggle('sel', e.dataset.v === id); const p = $('#picked'); if (p) p.innerHTML = picked(D.books[id]); }
+let up = null, side = 0, mate = null;
+// In der Fotos-Ansicht zeigt das jeweils andere Regal dasselbe Buch mit an.
+function twin(el) { mate?.classList.remove('up'); mate = null; if (!el || !$('#photos')) return; const box = $(el.classList.contains('ph') ? '#spines' : '#photos'); mate = [...box.children].find(e => e.dataset.v === el.dataset.v) || null; mate?.classList.add('up'); if (mate && box.id === 'spines') box.scrollLeft = mate.offsetLeft - (box.clientWidth - mate.offsetWidth) / 2; }
 function show(el, x, y) {
   const b = el && D.books[el.dataset.v]; if (!b) return;
-  if (up !== el) { up?.classList.remove('up'); up = el; el.classList.add('up'); const on = pop.classList.contains('on'); pop.innerHTML = cover(b); if (!on) void pop.offsetWidth; else pop.firstChild.style.transition = 'none'; navigator.vibrate?.(6); }
+  if (up !== el) { up?.classList.remove('up'); up = el; el.classList.add('up'); twin(el); const on = pop.classList.contains('on'); pop.innerHTML = cover(b); if (!on) void pop.offsetWidth; else pop.firstChild.style.transition = 'none'; navigator.vibrate?.(6); }
   // Das Cover steht immer auf der Seite, auf der die Hand nicht ist. Der Puffer verhindert Hin- und Herspringen.
   const w = pop.offsetWidth, W = innerWidth, mid = W / 2; if (!side) side = x > mid ? -1 : 1; else if (x > mid + 24) side = -1; else if (x < mid - 24) side = 1;
+  const h = w * 1.5; pop.classList.toggle('glide', !!$('#photos'));
+  // Fotos-Ansicht: über dem Finger, wenn dort Platz ist, sonst daneben.
+  if ($('#photos') && y - h - 44 >= 12) { pop.style.transform = `translate(${Math.min(W - w - 12, Math.max(12, x - w / 2))}px,${y - h - 44}px)`; pop.classList.add('on'); return; }
   const left = Math.min(W - w - 12, Math.max(12, side < 0 ? x - w - 40 : x + 40)), topY = Math.max(12, Math.min(innerHeight - w * 1.5 - 12, y - w * .95)); pop.style.transform = `translate(${left}px,${topY}px)`; pop.classList.add('on');
 }
-function hide() { up?.classList.remove('up'); up = null; side = 0; pop.classList.remove('on'); clearTimeout(hide.t); }
-const at = (x, el) => { const r = el.getBoundingClientRect(); return document.elementsFromPoint(Math.min(r.right - 2, Math.max(r.left + 2, x)), r.bottom - 30).find(e => e.classList.contains('sp')) || document.elementsFromPoint(x, r.bottom - 30).map(e => e.closest('.sp')).find(Boolean); };
+function hide() { up?.classList.remove('up'); up = null; twin(null); side = 0; pop.classList.remove('on'); clearTimeout(hide.t); }
+const at = (x, el, y) => { if (el.id === 'photos') return document.elementsFromPoint(x, y).map(e => e.closest('.ph')).find(Boolean); const r = el.getBoundingClientRect(); return document.elementsFromPoint(Math.min(r.right - 2, Math.max(r.left + 2, x)), r.bottom - 30).find(e => e.classList.contains('sp')) || document.elementsFromPoint(x, r.bottom - 30).map(e => e.closest('.sp')).find(Boolean); };
 const T = { on: false, t: 0, x: 0, y: 0, el: null, raf: 0 };
 view.addEventListener('touchstart', e => {
-  const el = e.target.closest('#spines'); if (!el || e.touches.length > 1) return; const t = e.touches[0]; T.el = el; T.x = t.clientX; T.y = t.clientY; T.on = false; clearTimeout(hide.t); clearTimeout(T.t);
-  T.t = setTimeout(() => { T.on = true; show(at(T.x, el), T.x, T.y); const run = () => { if (!T.on) return; const e = 44, v = T.x < e ? T.x - e : T.x > innerWidth - e ? T.x - innerWidth + e : 0; if (v) { T.el.scrollLeft += v / 5; show(at(T.x, T.el), T.x, T.y); } T.raf = requestAnimationFrame(run); }; run(); }, 130);
+  const el = e.target.closest('#spines,#photos'); if (!el || e.touches.length > 1) return; const t = e.touches[0]; T.el = el; T.x = t.clientX; T.y = t.clientY; T.on = false; clearTimeout(hide.t); clearTimeout(T.t);
+  T.t = setTimeout(() => { T.on = true; show(at(T.x, el, T.y), T.x, T.y); const run = () => { if (!T.on) return; if (el.id === 'photos') { const v = T.y < 70 ? T.y - 70 : T.y > innerHeight - 200 ? T.y - innerHeight + 200 : 0; if (v) { scrollBy(0, v / 9); show(at(T.x, el, T.y), T.x, T.y); } T.raf = requestAnimationFrame(run); return; } const e = 44, v = T.x < e ? T.x - e : T.x > innerWidth - e ? T.x - innerWidth + e : 0; if (v) { T.el.scrollLeft += v / 5; show(at(T.x, T.el), T.x, T.y); } T.raf = requestAnimationFrame(run); }; run(); }, 130);
 }, { passive: true });
-view.addEventListener('touchmove', e => { if (!T.el) return; const t = e.touches[0]; if (T.on) { e.preventDefault(); T.x = t.clientX; T.y = t.clientY; show(at(T.x, T.el), T.x, T.y); } else if (Math.hypot(t.clientX - T.x, t.clientY - T.y) > 9) { clearTimeout(T.t); T.el = null; } }, { passive: false });
-const done = e => { clearTimeout(T.t); if (T.on) { if (e.cancelable) e.preventDefault(); const id = up?.dataset.v; T.on = false; cancelAnimationFrame(T.raf); hide(); if (id && e.type === 'touchend') pick(id); localStorage.setItem('shelf-hint', '1'); $('.hint')?.remove(); } T.el = null; };
+view.addEventListener('touchmove', e => { if (!T.el) return; const t = e.touches[0]; if (T.on) { e.preventDefault(); T.x = t.clientX; T.y = t.clientY; show(at(T.x, T.el, T.y), T.x, T.y); } else if (Math.hypot(t.clientX - T.x, t.clientY - T.y) > 9) { clearTimeout(T.t); T.el = null; } }, { passive: false });
+const done = e => { clearTimeout(T.t); if (T.on) { if (e.cancelable) e.preventDefault(); const id = up?.dataset.v; T.on = false; cancelAnimationFrame(T.raf); hide(); if (id && e.type === 'touchend') pick(id); localStorage.setItem('shelf-hint-' + seen(), '1'); $('.hint')?.remove(); } T.el = null; };
 view.addEventListener('touchend', done, { passive: false }); view.addEventListener('touchcancel', done);
-view.addEventListener('contextmenu', e => { if (e.target.closest('#spines')) e.preventDefault(); });
+view.addEventListener('contextmenu', e => { if (e.target.closest('#spines,#photos')) e.preventDefault(); });
 // Maus: drüberfahren genügt.
-view.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const s = e.target.closest('#spines .sp'); if (s) show(s, e.clientX, e.clientY); else if (up) hide(); });
+view.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const s = e.target.closest('#spines .sp,#photos .ph'); if (s) show(s, e.clientX, e.clientY); else if (up) hide(); });
 view.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
 addEventListener('scroll', () => { if (!T.on && up) hide(); }, { passive: true });
 
@@ -189,6 +199,7 @@ ${b.done.some(Boolean) ? `<p class="lab">Ausgelesen</p><div class="card">${b.don
   konto: () => `${head('Konto')}<div class="body"><form data-s="name">${field('name', 'Dein Name', D.set.name, 'maxlength="40" autocomplete="given-name"')}</form><p class="soft" style="overflow-wrap:anywhere">${esc(user.email)}</p>
 <h2>Benachrichtigungen</h2><div class="card" id="bell">${bell()}</div>
 <h2>Darstellung</h2><div class="seg">${[['', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, t]) => `<button data-a="look" data-v="${k}" aria-pressed="${(localStorage.getItem('shelf-look') || '') === k}">${t}</button>`).join('')}</div>
+<p class="lab">Bücher zeigen als</p><div class="seg">${Object.entries(K.VIEWS).map(([k, t]) => `<button data-a="ansicht" data-v="${k}" aria-pressed="${seen() === k}">${t}</button>`).join('')}</div><p style="margin:8px 0 0"><small>${seen() === 'fotos' ? 'Alle Cover klein nebeneinander, darunter ein schmales Regal' : 'Großes Regal mit Buchrücken, darunter das gewählte Buch und die Cover'}</small></p>
 <h2>Anmeldung</h2><div class="card">${Konto.google || user.google ? `<div class="row"><span class="m"><b>Google</b><small>${user.google ? 'Verbunden' : 'Nicht verbunden'}</small></span>${user.google ? user.pw ? '<button class="link" data-a="ungoogle">Trennen</button>' : '' : '<button class="link" data-a="google" data-v="link">Verbinden</button>'}</div>` : ''}${user.pw ? '<button class="row link" data-a="open" data-v="passwort">Passwort ändern</button>' : ''}<button class="row link" data-a="newcode">Neuer Wiederherstellungscode</button></div>
 <h2>Daten</h2><div class="card"><button class="row link" data-a="open" data-v="ziele">Leseziele</button><button class="row link" data-a="export">Alle Bücher als Datei sichern</button><button class="row link" data-a="logout">Abmelden</button><button class="row link" style="color:var(--bad)" data-a="wipe">Konto löschen</button></div><p style="text-align:center"><a href="impressum.html">Impressum</a> &nbsp; <a href="datenschutz.html">Datenschutz</a></p><p style="text-align:center"><small>Buchdaten von Open Library und der Deutschen Nationalbibliothek, Cover von Open Library und Google Books</small></p></div>`,
   passwort: () => `<form data-s="passwort">${head('Passwort ändern', 'Abbrechen', 'Sichern')}<div class="body">${field('old', 'Bisheriges Passwort', '', 'type="password" autocomplete="current-password" required')}${field('pw', 'Neues Passwort, mindestens 8 Zeichen', '', 'type="password" autocomplete="new-password" minlength="8" required')}<p class="err" role="alert"></p><button class="btn hot wide">Sichern</button></div></form>`,
@@ -228,6 +239,7 @@ const ACT = {
   pm: v => { const i = sheet.querySelector('[name=page]'), top = D.books[cur.v.id].pages || 20000; i.value = Math.min(top, Math.max(0, (+i.value || 0) + +v)); }, fertigfrom: v => { F.stars = undefined; open('fertig', v); },
   clock: v => { localStorage.setItem('shelf-uhr', JSON.stringify({ id: v, at: Date.now() })); render(); }, stopclock: () => { const t = timer(); if (t) open('step', { id: t.id, min: Math.min(1440, Math.max(1, Math.round((Date.now() - t.at) / 6e4))), clock: true }); },
   nocover: () => { put('book', { ...D.books[cur.v], cover: '', tone: '' }); redo(); toast('Cover entfernt'); },
+  ansicht: v => { put('set', { ...D.set, view: v }); redo(); },
   look: v => { if (v) localStorage.setItem('shelf-look', v); else localStorage.removeItem('shelf-look'); look(); redo(); },
   bellon: async () => { try { if (!await P.on(BI.key)) toast('Nicht erlaubt'); } catch { toast('Das hat nicht geklappt. Versuch es noch einmal.'); } setBI(P.info()); }, belloff: async () => { await P.off(); rebell(); }, belltest: async () => { const r = await P.test().catch(() => null); toast(r?.sent ? 'Gesendet' : 'Das hat nicht geklappt.'); },
   gate: v => { S.mail = $('[name=mail]')?.value; S.gate = v; render(); }, google: v => Konto.toGoogle(v === 'link').catch(e => toast(say(e))),

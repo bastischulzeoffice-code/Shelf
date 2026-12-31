@@ -21,3 +21,4 @@ test('Punkte und Lesezeichen', () => {
   const g0 = K.game([], [], '2026-05-05'); assert.deepEqual([g0.xp, g0.level, g0.quests.length], [0, 1, 3]); const g = K.game([B({ state: 'gelesen', done: ['2026-05-04'] })], [], '2026-05-05'); assert.equal(g.badges.find(b => b.id === 'b1').got, true); assert.ok(g.xp >= 450); assert.equal(g.level, 2); assert.equal(g.streak.now, 1);
   assert.equal(new Set(g.badges.map(b => b.id)).size, g.badges.length); for (let i = 0; i < 60; i++) for (const q of K.quests(K.plus('2026-01-05', i * 7))) assert.ok(q.name && q.of > 0);
 });
+test('Ansicht: nur bekannte, sonst gilt der Standard', () => { assert.equal(K.cleanSet({ view: 'fotos' }).view, 'fotos'); for (const view of ['x', 'constructor', undefined]) assert.equal(K.cleanSet({ view }).view, ''); assert.ok(K.VIEWS[K.VIEW]); });

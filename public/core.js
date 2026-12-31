@@ -2,6 +2,8 @@
 export class Bad extends Error { constructor(code = 'invalid') { super(code); this.code = code; } }
 export const STATES = { liest: 'Lese ich', gelesen: 'Gelesen', will: 'Will ich lesen', weg: 'Abgebrochen' };
 export const GENRES = ['Roman', 'Krimi und Thriller', 'Fantasy', 'Science-Fiction', 'Liebe', 'Historisch', 'Horror', 'Kinder und Jugend', 'Comic und Manga', 'Biografie', 'Sachbuch', 'Ratgeber', 'Lyrik und Drama', 'Anderes'];
+// Ansichten der Regalseite. VIEW gilt für alle, die in den Einstellungen nichts gewählt haben.
+export const VIEWS = { regal: 'Regal', fotos: 'Fotos' }, VIEW = 'regal';
 export const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, ID = /^[a-z0-9]{6,24}$/, COVER = /^(ol-\d{1,12}|isbn-\d{9}[\dX]|isbn-\d{13}|eig-[0-9a-f]{32})$/;
 const text = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '').trim().slice(0, n) : '';
 const int = (v, lo, hi) => { const n = Math.round(+v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo; };
@@ -17,7 +19,7 @@ export function cleanBook(b) {
 }
 export const logId = (book, d) => book + '-' + d.replaceAll('-', '');
 export function cleanLog(l) { if (!l || !ID.test(l.book) || !day(l.day)) throw new Bad(); return { id: logId(l.book, l.day), book: l.book, day: l.day, pages: int(l.pages, 0, 5000), min: int(l.min, 0, 1440) }; }
-export function cleanSet(s) { if (!s || typeof s !== 'object') throw new Bad(); return { id: 'ich', name: text(s.name, 40), goal: int(s.goal, 0, 999), daily: int(s.daily, 0, 2000), seen: [...new Set((Array.isArray(s.seen) ? s.seen : []).filter(x => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x)))].slice(0, 200) }; }
+export function cleanSet(s) { if (!s || typeof s !== 'object') throw new Bad(); return { id: 'ich', name: text(s.name, 40), goal: int(s.goal, 0, 999), daily: int(s.daily, 0, 2000), view: Object.hasOwn(VIEWS, s.view) ? s.view : '', seen: [...new Set((Array.isArray(s.seen) ? s.seen : []).filter(x => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x)))].slice(0, 200) }; }
 export const CLEAN = { book: cleanBook, log: cleanLog, set: cleanSet };
 
 // ---- Tage und Wochen ----
