@@ -29,3 +29,9 @@ test('Buchrücken: schräges Viereck wird gerade', async () => {
   const W = 60, H = 100, data = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) data[i * 4] = i % W < 30 ? 0 : 200; const o = R.straight({ data, width: W, height: H }, [[20, 0], [40, 0], [40, 100], [20, 100]], 20, 50); assert.deepEqual([o[8], o[17 * 4], o[3]], [0, 200, 255]);
   const id = 'eig-' + 'a'.repeat(32); assert.deepEqual([B({ back: id, wide: 18 }).back, B({ back: 'ol-5' }).back, B({ wide: 900 }).wide <= 60], [id, '', true]);
 });
+test('Wrapped: nur das eine Jahr, leere Seiten entfallen', () => {
+  const l = [B({ id: 'aaaaaa', state: 'gelesen', done: ['2026-03-05'], stars: 5, genre: 'Fantasy' }), B({ id: 'bbbbbb', state: 'gelesen', done: ['2025-02-01', '2026-03-20'], stars: 3, genre: 'Fantasy' }), B({ id: 'cccccc', state: 'gelesen', done: ['2026-05-01'], stars: 4, author: 'X' }), B({ id: 'dddddd', state: 'gelesen', done: ['2025-05-01'], stars: 5 }), B({ id: 'eeeeee', state: 'gelesen' })], w = K.wrapped(l, [], '2026', '2026-12-31', 3);
+  assert.deepEqual([w.books, w.pages, w.month.i, w.month.n, w.author.name, w.author.books.length, w.best.map(b => b.id), w.type.name, w.goal, w.open], [3, 900, 2, 2, 'Michael Ende', 2, ['aaaaaa', 'cccccc'], 'Das Drachenherz', 3, false]);
+  assert.equal(K.wrapped(l, [], '2024', '2026-12-31'), null); const o = K.wrapped(l, [], '2025', '2026-01-10', 3); assert.deepEqual([o.books, o.goal, o.days, o.dots.length], [2, 0, 0, 0]);
+  const logs = ['01', '02', '03', '05', '06'].map(d => K.cleanLog({ book: 'aaaaaa', day: '2026-03-' + d, pages: 9 })), z = K.wrapped(l, logs, '2026', '2027-01-02'); assert.deepEqual([z.days, z.streak, z.dots.length], [5, 3, 365]); for (const g of K.GENRES) assert.ok(K.wrapped([{ ...l[0], genre: g }], [], '2026', '2026-12-31').type.text);
+});

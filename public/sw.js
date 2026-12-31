@@ -1,5 +1,5 @@
 // App startet auch ohne Netz. Neue Versionen kommen beim nächsten Öffnen mit Netz. Nummer bei Änderungen erhöhen.
-const C = 'shelf-4', PICS = 'shelf-cover', FILES = ['./', 'app.js', 'core.js', 'konto.js', 'push.js', 'ruecken.js', 'style.css', 'manifest.webmanifest', 'holz.webp', 'brett.webp', 'icon.svg', 'icon-180.png'];
+const C = 'shelf-5', PICS = 'shelf-cover', FILES = ['./', 'app.js', 'core.js', 'konto.js', 'push.js', 'ruecken.js', 'wrapped.js', 'style.css', 'manifest.webmanifest', 'holz.webp', 'brett.webp', 'icon.svg', 'icon-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== PICS).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
