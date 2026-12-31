@@ -14,7 +14,7 @@ export function cleanBook(b) {
   if (!b || typeof b !== 'object' || !ID.test(b.id)) throw new Bad(); const title = text(b.title, 200); if (!title) throw new Bad('title');
   const state = b.state in STATES ? b.state : 'will', pages = int(b.pages, 0, 20000), done = (Array.isArray(b.done) ? b.done : []).slice(0, 50).map(day).sort();
   if (state === 'gelesen' && !done.length) done.push(''); // '' = gelesen, Datum unbekannt
-  return { id: b.id, title, author: text(b.author, 200), year: int(b.year, 0, 2200), pages, isbn: /^(\d{9}[\dX]|\d{13})$/.test(b.isbn) ? b.isbn : '', cover: COVER.test(b.cover) ? b.cover : '', tone: /^#[0-9a-f]{6}$/.test(b.tone) ? b.tone : '', genre: GENRES.includes(b.genre) ? b.genre : '',
+  return { id: b.id, title, author: text(b.author, 200), year: int(b.year, 0, 2200), pages, isbn: /^(\d{9}[\dX]|\d{13})$/.test(b.isbn) ? b.isbn : '', cover: COVER.test(b.cover) ? b.cover : '', back: /^eig-[0-9a-f]{32}$/.test(b.back) ? b.back : '', wide: int(b.wide, 0, 60), tone: /^#[0-9a-f]{6}$/.test(b.tone) ? b.tone : '', genre: GENRES.includes(b.genre) ? b.genre : '',
     state, page: int(b.page, 0, pages || 20000), start: day(b.start), done, stars: int(b.stars, 0, 5), note: text(b.note, 5000), at: int(b.at, 0, 1e14) };
 }
 export const logId = (book, d) => book + '-' + d.replaceAll('-', '');

@@ -23,3 +23,9 @@ test('Punkte und Lesezeichen', () => {
 });
 test('Ansicht: nur bekannte, sonst gilt der Standard', () => { assert.equal(K.cleanSet({ view: 'fotos' }).view, 'fotos'); for (const view of ['x', 'constructor', undefined]) assert.equal(K.cleanSet({ view }).view, ''); assert.ok(K.VIEWS[K.VIEW]); });
 test('Beispielbücher sind vollständig und gültig', async () => { const l = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/beispiele.json', import.meta.url))); assert.equal(l.length, 50); assert.equal(new Set(l.map(b => b.id)).size, 50); for (const b of l) { const c = K.cleanBook(b); for (const k of ['title', 'author', 'pages', 'cover', 'genre', 'state', 'year']) assert.equal(c[k], b[k], b.title + ' ' + k); assert.ok(c.pages && c.cover && /^beispiel\d\d$/.test(b.id)); } });
+test('Buchrücken: schräges Viereck wird gerade', async () => {
+  const R = await import('../public/ruecken.js'), q = [[10, 5], [40, 12], [44, 90], [6, 96]], m = R.mapper(q); [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v], i) => m(u, v).forEach((x, k) => assert.ok(Math.abs(x - q[i][k]) < 1e-6)));
+  assert.ok(R.convex(q)); assert.ok(!R.convex([q[1], q[0], q[2], q[3]])); assert.equal(R.size([[0, 0], [100, 0], [100, 500], [0, 500]]).wide, 20);
+  const W = 60, H = 100, data = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) data[i * 4] = i % W < 30 ? 0 : 200; const o = R.straight({ data, width: W, height: H }, [[20, 0], [40, 0], [40, 100], [20, 100]], 20, 50); assert.deepEqual([o[8], o[17 * 4], o[3]], [0, 200, 255]);
+  const id = 'eig-' + 'a'.repeat(32); assert.deepEqual([B({ back: id, wide: 18 }).back, B({ back: 'ol-5' }).back, B({ wide: 900 }).wide <= 60], [id, '', true]);
+});
