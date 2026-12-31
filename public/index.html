@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shelf</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shelf">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef0f1" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0f1213" media="(prefers-color-scheme:dark)">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="view" tabindex="-1"><p class="empty">Wird geladen …</p></main>
+<nav id="nav" aria-label="Bereiche" hidden></nav>
+<div id="pop" aria-hidden="true"></div>
+<dialog id="sheet"></dialog>
+<dialog id="party"></dialog>
+<div id="toast" role="status" aria-live="polite" popover="manual"></div>
+<script src="konto.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  // Cloudflare: Dateien aus dist/, dazu src/worker.mjs für Konto, Bücher, Suche und Benachrichtigungen.
+  "name": "shelf",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  // Enthält alle Konten und Bücher. Die Klasse nie umbenennen oder löschen, sonst sind die Daten weg.
+  "durable_objects": { "bindings": [{ "name": "DATEN", "class_name": "Daten" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Daten"] }],
+  // Alle 15 Minuten nachsehen, wer an das Lesen erinnert werden möchte.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // Öffentliche Client-ID für „Mit Google anmelden“, kein Geheimnis. Leer = Knopf aus. Anleitung in README.md.
+  "vars": { "GOOGLE_ID": "" },
+  "observability": { "enabled": true }
+}
