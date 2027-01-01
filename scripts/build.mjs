@@ -3,13 +3,13 @@
 import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 const at = p => fileURLToPath(new URL('../' + p, import.meta.url)), out = at('dist');
 fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(at('public'), out, { recursive: true });
-const csp = "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const csp = "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 fs.writeFileSync(out + '/_headers', `/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n  Content-Security-Policy: ${csp}\n/sw.js\n  Cache-Control: no-cache\n`);
 fs.writeFileSync(out + '/404.html', '<!DOCTYPE html><meta charset="utf-8"><title>Nicht gefunden</title><p>Diese Seite gibt es nicht. <a href="/">Zur App</a></p>\n');
 const E = process.env, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), full = E.IMPRESSUM_NAME && E.IMPRESSUM_ADRESSE && E.IMPRESSUM_EMAIL;
 const who = full ? `<p>${esc(E.IMPRESSUM_NAME)}<br>${E.IMPRESSUM_ADRESSE.split('|').map(x => esc(x.trim())).join('<br>')}</p><p>E-Mail: <a href="mailto:${esc(E.IMPRESSUM_EMAIL)}">${esc(E.IMPRESSUM_EMAIL)}</a></p>` : '<p><strong>Die Angaben zum Betreiber fehlen noch.</strong></p>';
 const PAGES = {
-  impressum: ['Impressum', [['Angaben nach § 5 DDG', who], ['Quellen', '<p>Buchdaten: Open Library und Deutsche Nationalbibliothek. Cover: Open Library und Google Books.</p>']]],
+  impressum: ['Impressum', [['Angaben nach § 5 DDG', who], ['Quellen', '<p>Buchdaten: Open Library und Deutsche Nationalbibliothek. Cover: Open Library und Google Books. Schreibschrift: Dancing Script, <a href="/schrift-lizenz.txt">SIL Open Font License</a>.</p>']]],
   datenschutz: ['Datenschutz', [
     ['Verantwortlich', who], ['Das Wichtigste', '<p>Es gibt keine Werbung und keine Analyse deines Verhaltens. Dein Regal siehst nur du.</p>'],
     ['Aufruf der Seite', '<p>Die Seite läuft bei Cloudflare, Inc. (USA). Beim Aufruf verarbeitet Cloudflare technische Daten wie IP-Adresse, Zeitpunkt und Browser, damit die Seite sicher ausgeliefert werden kann (Art. 6 Abs. 1 lit. f DSGVO). Soweit dabei Daten in den USA verarbeitet werden, geschieht das auf Grundlage des EU-US Data Privacy Framework oder von Standardvertragsklauseln.</p>'],
